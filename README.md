@@ -71,6 +71,27 @@ gh workflow run storozh.yml -R docpavlovskiy-svg/storozh-sajta -f deistvie=na-za
 gh workflow run storozh.yml -R docpavlovskiy-svg/storozh-sajta -f deistvie=na-server -f kod="$(cat ~/.negipertonia/storozh-ruchnoj-kod)"
 ```
 
+## Пульс рабочего сервера (20.12.2026)
+
+`puls.yml` и `puls.py` следят не за сайтом, а за сервером rabota (офис, боты, кабинет исследователя, ночные
+задания). Сервер раз в 5 минут запускает `puls.yml` (`negip-puls.timer`, программа - `negip-puls.sh`); прогон
+ждёт 15 минут на таймере окружения `puls`, следующий удар его отменяет. **Отменённые прогоны - норма, выполненный
+`molchanie` - сервер молчал.** Дальше программа проверяет rabota снаружи: не отвечает - сообщение Ивану сразу;
+отвечает - ещё круг 15 минут (мог сбоить GitHub) и сообщение. За аварию одно сообщение о молчании и одно о
+возвращении; отметка - `sostoyanie/puls.json`. Пока сервер молчит, каждый круг будит и сторожа сайта.
+
+Пульс не бьётся и тогда, когда сервер жив, но Дежурный не отмечался 20 минут.
+
+Плановая остановка сервера дольше 15 минут: `gh workflow disable puls.yml -R docpavlovskiy-svg/storozh-sajta`
+и отменить ждущий прогон, после работ - `enable`.
+
+Проба (два сообщения Ивану с пометкой «Проверка»; таймер 1 минута, окружение `puls-proba`):
+
+```
+gh workflow run puls.yml -R docpavlovskiy-svg/storozh-sajta -f proba=da
+gh workflow run puls.yml -R docpavlovskiy-svg/storozh-sajta -f proba=da -f pauza=16
+```
+
 ## Стенд
 
 `test_storozh.py` - без сети и без DNS (python 3.9+, на Маке `~/miniforge3/bin/python3`): сценарии

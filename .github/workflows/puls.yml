@@ -1,0 +1,48 @@
+name: puls
+# Пульс рабочего сервера (rabota): сервер раз в 5 минут запускает этот прогон. Задание «molchanie» ждёт
+# 15 минут на таймере окружения (машина GitHub при этом не занята), а следующий удар пульса отменяет
+# ожидание. Сервер замолчал - отменять некому, таймер доходит до конца и Ивану уходит сообщение.
+# Отменённые прогоны здесь - норма. Подробности - README, раздел «Пульс рабочего сервера».
+on:
+  workflow_dispatch:
+    inputs:
+      pauza:
+        description: "сколько минут сервер молчал до этого удара (0 - не молчал)"
+        default: "0"
+      krug:
+        description: "круг ожидания: 1 - первый, дальше ставит сама программа"
+        default: "1"
+      proba:
+        description: "da - проба: таймер 1 минута, сообщение с пометкой «Проверка»"
+        default: "net"
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: puls-${{ inputs.proba == 'da' && 'proba' || 'boj' }}
+  cancel-in-progress: true
+jobs:
+  vernulsya:
+    # Сервер молчал и ожил: если о молчании писали, сообщить, что он снова на связи.
+    if: fromJSON(inputs.pauza) >= 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps: &shagi
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Проверка
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          GH_TOKEN: ${{ github.token }}
+          PAUZA: ${{ inputs.pauza }}
+          KRUG: ${{ inputs.krug }}
+          PROBA: ${{ inputs.proba }}
+          ZADANIE: ${{ github.job }}
+        run: python3 puls.py "$ZADANIE"
+  molchanie:
+    environment: ${{ inputs.proba == 'da' && 'puls-proba' || 'puls' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps: *shagi
